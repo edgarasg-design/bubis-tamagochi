@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bubis — Tamagoči žaidimas</title>
+<meta name="description" content="Augink savo virtualų augintinį Bubį: maitink, žaisk, prausk ir migdyk!">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#3b2d5c;--pink:#ff6fa5;--purple:#8b5cf6}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:linear-gradient(160deg,#ffe3f1,#e3f2ff 55%,#e8ffe9);color:var(--ink);min-height:100dvh}
+#app{max-width:480px;margin:0 auto;padding:10px 12px 18px;min-height:100dvh;display:flex;flex-direction:column}
+button{font-family:inherit;cursor:pointer;border:none}
+input{font-family:inherit}
+/* ---------- start screen ---------- */
+#start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px 6px}
+#start h1{margin:0;font-size:44px;letter-spacing:.5px}
+#start h1 span{color:var(--pink)}
+#start p{margin:0;opacity:.75;max-width:340px}
+.card{background:rgba(255,255,255,.85);border-radius:24px;padding:18px;width:100%;max-width:380px;box-shadow:0 10px 30px rgba(90,60,160,.15);display:flex;flex-direction:column;gap:12px;text-align:left}
+.card label{font-weight:700;font-size:14px}
+.card input{width:100%;padding:13px 14px;border:2px solid #e6dcff;border-radius:14px;font-size:17px;outline:none}
+.card input:focus{border-color:var(--purple)}
+.swatches{display:flex;gap:10px}
+.swatch{width:44px;height:44px;border-radius:50%;border:3px solid transparent;transition:.15s}
+.swatch.sel{border-color:var(--ink);transform:scale(1.15)}
+.bigbtn{background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;font-size:19px;font-weight:800;padding:15px;border-radius:16px;box-shadow:0 6px 16px rgba(160,80,220,.35)}
+.bigbtn:active{transform:scale(.97)}
+.players{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.players button{background:#fff;border:2px solid #e6dcff;padding:9px 16px;border-radius:999px;font-weight:700;color:var(--ink)}
+/* ---------- game ---------- */
+#game{display:none;flex-direction:column;gap:10px;flex:1}
+.topbar{display:flex;align-items:center;gap:10px}
+.namebox{background:rgba(255,255,255,.9);border-radius:18px;padding:8px 14px;flex:1;box-shadow:0 4px 14px rgba(90,60,160,.12)}
+.namebox b{font-size:20px}
+.namebox .sub{font-size:12px;opacity:.7}
+.xpbar{height:10px;background:#eee4ff;border-radius:99px;overflow:hidden;margin-top:5px;position:relative}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,#c084fc,#ec4899);border-radius:99px;transition:width .5s}
+.coins{background:rgba(255,255,255,.9);border-radius:18px;padding:12px 16px;font-weight:800;font-size:18px;box-shadow:0 4px 14px rgba(90,60,160,.12);white-space:nowrap}
+.iconbtn{background:rgba(255,255,255,.9);border-radius:18px;width:48px;height:52px;font-size:22px;box-shadow:0 4px 14px rgba(90,60,160,.12)}
+#room{position:relative;border-radius:28px;overflow:hidden;min-height:380px;flex:1;background:linear-gradient(#ffe9d6 0 62%,#f7cfa5 62% 100%);box-shadow:0 12px 30px rgba(90,60,160,.18);transition:filter .6s}
+#room.night{filter:brightness(.55) saturate(.8)}
+.window{position:absolute;top:26px;left:50%;transform:translateX(-50%);width:150px;height:170px;background:linear-gradient(#aee3ff,#e6f7ff);border:10px solid #fff;border-radius:80px 80px 14px 14px;overflow:hidden}
+.window .sun{position:absolute;top:14px;right:16px;font-size:34px}
+.window .cloud{position:absolute;font-size:30px;animation:drift 14s linear infinite alternate}
+@keyframes drift{from{left:2px}to{left:70px}}
+.bunting{position:absolute;top:8px;left:0;right:0;text-align:center;font-size:18px;letter-spacing:6px}
+.rug{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:78%;height:96px;background:radial-gradient(ellipse,#ffd6e8 0 45%,#e9d5ff 46% 70%,#fbcfe8 71%);border-radius:50%}
+.sofa{position:absolute;right:8px;bottom:88px;font-size:56px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.15))}
+.plant{position:absolute;left:12px;bottom:96px;font-size:44px}
+.bowl{position:absolute;right:26px;bottom:34px;font-size:30px}
+#petWrap{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);text-align:center;transition:transform .3s;cursor:pointer;z-index:3}
+#pet{animation:breathe 2.6s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.96)}}
+#pet.jump{animation:jump .55s ease}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-46px) scale(.96,1.05)}70%{transform:translateY(0) scale(1.08,.9)}}
+#pet.shake{animation:shake .5s ease}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.eye{transform-origin:center;animation:blink 4.2s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+#speech{position:absolute;bottom:calc(52px + 215px);left:50%;transform:translateX(-78%);background:#fff;border-radius:16px;padding:9px 13px;font-weight:700;font-size:15px;max-width:210px;box-shadow:0 6px 16px rgba(90,60,160,.2);z-index:4}
+#speech:after{content:"";position:absolute;bottom:-8px;right:34px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+.stats{position:absolute;top:14px;left:12px;background:rgba(255,255,255,.88);border-radius:18px;padding:10px 12px;width:168px;z-index:4;box-shadow:0 6px 16px rgba(90,60,160,.15)}
+.stat{margin-bottom:7px}.stat:last-child{margin:0}
+.stat .row{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700}
+.bar{height:9px;background:#f1eaff;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .6s}
+#sickBadge{position:absolute;top:14px;right:12px;background:#fee2e2;color:#b91c1c;font-weight:800;padding:8px 12px;border-radius:999px;display:none;z-index:4}
+.particle{position:absolute;font-size:26px;pointer-events:none;z-index:6;animation:floatUp 1.6s ease-out forwards}
+@keyframes floatUp{to{transform:translateY(-130px) rotate(14deg);opacity:0}}
+.zzz{position:absolute;font-weight:900;color:#c7d2fe;z-index:6;animation:floatUp 2.4s ease-out forwards}
+.actions{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.act{background:rgba(255,255,255,.92);border-radius:20px;padding:10px 2px 8px;font-weight:800;font-size:13.5px;color:var(--ink);box-shadow:0 5px 14px rgba(90,60,160,.14);display:flex;flex-direction:column;align-items:center;gap:5px}
+.act .ic{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:27px;color:#fff}
+.act:active{transform:scale(.94)}
+.act:disabled{opacity:.45}
+.bottomnav{display:flex;gap:8px}
+.bottomnav button{flex:1;background:rgba(255,255,255,.75);padding:11px;border-radius:16px;font-weight:800;color:var(--ink);font-size:15px}
+/* ---------- modals / mini game ---------- */
+.overlay{position:fixed;inset:0;background:rgba(45,30,80,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.overlay.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:480px;border-radius:26px 26px 0 0;padding:20px;max-height:86dvh;overflow:auto}
+.sheet h2{margin:0 0 14px}
+.shopitem{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f3efff}
+.shopitem .em{font-size:36px}
+.shopitem .info{flex:1}.shopitem .info b{display:block}.shopitem .info small{opacity:.65}
+.buy{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#fff;font-weight:800;padding:10px 14px;border-radius:12px;white-space:nowrap}
+.buy:disabled{opacity:.4}
+.ach{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f3efff}
+.ach.locked{opacity:.4;filter:grayscale(1)}
+.closebtn{width:100%;margin-top:16px;background:#f3efff;padding:14px;border-radius:14px;font-weight:800;font-size:16px;color:var(--ink)}
+#mini{position:fixed;inset:0;background:linear-gradient(#bae6fd,#e0f2fe);display:none;z-index:60;overflow:hidden}
+#mini.open{display:block}
+#miniHud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:16px;font-weight:900;font-size:20px;color:#075985;z-index:2}
+.bubble{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95),rgba(125,211,252,.35) 55%,rgba(56,189,248,.55));border:2px solid rgba(255,255,255,.8);cursor:pointer;animation:rise linear forwards}
+@keyframes rise{to{transform:translateY(-115dvh)}}
+#toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-90px);background:var(--ink);color:#fff;font-weight:800;padding:13px 20px;border-radius:999px;z-index:80;transition:transform .35s;max-width:92vw;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+@media(max-width:380px){.stats{width:140px}#speech{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- START -->
+  <section id="start">
+    <div id="startPet"></div>
+    <h1>Bu<span>bis</span> 🫧</h1>
+    <p>Tavo virtualus augintinis! Maitink, žaisk, prausk ir migdyk — jis auga kartu su tavimi.</p>
+    <div class="players" id="playerList"></div>
+    <div class="card">
+      <div><label>Tavo vardas</label><input id="inPlayer" maxlength="20" placeholder="pvz. Edgaras" autocomplete="off"></div>
+      <div><label>Augintinio vardas</label><input id="inPet" maxlength="16" placeholder="Bubis" autocomplete="off"></div>
+      <div><label>Spalva</label><div class="swatches" id="swatches"></div></div>
+      <button class="bigbtn" id="btnStart">▶ Pradėti žaisti</button>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game">
+    <div class="topbar">
+      <div class="namebox">
+        <b id="petName">Bubis</b> <span id="petStage"></span>
+        <div class="sub"><span id="playerName"></span> · <span id="lvlText"></span></div>
+        <div class="xpbar"><i id="xpFill"></i></div>
+      </div>
+      <div class="coins">🪙 <span id="coinCount">0</span></div>
+      <button class="iconbtn" id="btnSound" title="Garsas">🔊</button>
+    </div>
+
+    <div id="room">
+      <div class="bunting">🔻🔸🔹🔺🔸🔹🔻</div>
+      <div class="window"><div class="sun">☀️</div><div class="cloud">☁️</div></div>
+      <div class="plant">🪴</div><div class="sofa">🛋️</div><div class="rug"></div><div class="bowl">🥣</div>
+      <div class="stats" id="stats"></div>
+      <div id="sickBadge">🤒 Serga!</div>
+      <div id="speech">Labas!</div>
+      <div id="petWrap"><div id="pet"></div></div>
+    </div>
+
+    <div class="actions">
+      <button class="act" data-act="feed"><span class="ic" style="background:linear-gradient(135deg,#fb923c,#f97316)">🍲</span>Maitinti</button>
+      <button class="act" data-act="play"><span class="ic" style="background:linear-gradient(135deg,#f472b6,#ec4899)">🧶</span>Žaisti</button>
+      <button class="act" data-act="wash"><span class="ic" style="background:linear-gradient(135deg,#38bdf8,#0284c7)">🫧</span>Prausti</button>
+      <button class="act" data-act="sleep"><span class="ic" style="background:linear-gradient(135deg,#818cf8,#4f46e5)">🌙</span><span id="sleepLbl">Miegoti</span></button>
+      <button class="act" data-act="meds"><span class="ic" style="background:linear-gradient(135deg,#4ade80,#16a34a)">💊</span>Vaistai</button>
+    </div>
+    <div class="bottomnav">
+      <button id="btnShop">🛒 Parduotuvė</button>
+      <button id="btnAch">🏆 Pasiekimai</button>
+      <button id="btnSwitch">👤 Keisti žaidėją</button>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="shopOverlay"><div class="sheet">
+  <h2>🛒 Parduotuvė <span style="float:right">🪙 <span id="shopCoins"></span></span></h2>
+  <div id="shopItems"></div>
+  <button class="closebtn" data-close>Uždaryti</button>
+</div></div>
+
+<div class="overlay" id="foodOverlay"><div class="sheet">
+  <h2>🍲 Kuo pamaitinti?</h2>
+  <div id="foodItems"></div>
+  <button class="closebtn" data-close>Uždaryti</button>
+</div></div>
+
+<div class="overlay" id="achOverlay"><div class="sheet">
+  <h2>🏆 Pasiekimai</h2>
+  <div id="achItems"></div>
+  <button class="closebtn" data-close>Uždaryti</button>
+</div></div>
+
+<div id="mini">
+  <div id="miniHud"><span>🫧 Gaudyk burbulus!</span><span id="miniScore">0</span><span id="miniTime">20</span></div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const COLORS=[["#7fe3c3","#3ecf9e"],["#ffb3d1","#ff7fb0"],["#a5d8ff","#5aa9f5"],["#ffe08a","#ffc93c"],["#d8b4fe","#a855f7"],["#ffb59e","#ff7a59"]];
+const FOODS=[
+ {id:"apple",em:"🍎",name:"Obuolys",price:0,hunger:18,happy:2,desc:"Nemokamas, bet mažas"},
+ {id:"soup",em:"🍲",name:"Sriuba",price:10,hunger:45,happy:5,desc:"Soti ir šilta"},
+ {id:"cake",em:"🍰",name:"Tortas",price:25,hunger:35,happy:20,desc:"Labai skanu!"},
+ {id:"pizza",em:"🍕",name:"Pica",price:40,hunger:80,happy:15,desc:"Pilnas pilvukas"},
+];
+const SHOP=[
+ {id:"ball",em:"⚽",name:"Kamuolys",price:60,desc:"+15 laimės kiekvieną žaidimą (visam laikui)"},
+ {id:"soap",em:"🧼",name:"Kvapnus muilas",price:50,desc:"Prausimas duoda +10 laimės (visam laikui)"},
+ {id:"bed",em:"🛏️",name:"Minkšta lova",price:90,desc:"Miegant energija atsistato 2× greičiau"},
+ {id:"hat",em:"🎩",name:"Skrybėlė",price:120,desc:"Stilingas priedas augintiniui"},
+ {id:"glasses",em:"🕶️",name:"Akiniai nuo saulės",price:150,desc:"Kietas įvaizdis"},
+ {id:"crown",em:"👑",name:"Karūna",price:300,desc:"Karališkas Bubis!"},
+];
+const ACHS=[
+ {id:"first",em:"👋",name:"Pirmas susitikimas",desc:"Pradėk žaisti",reward:20,test:s=>true},
+ {id:"feed10",em:"🍽️",name:"Gerasis šeimininkas",desc:"Pamaitink 10 kartų",reward:50,test:s=>s.counts.feed>=10},
+ {id:"play10",em:"🎈",name:"Žaidimų draugas",desc:"Pažaisk 10 kartų",reward:50,test:s=>s.counts.play>=10},
+ {id:"lvl5",em:"⭐",name:"Augantis",desc:"Pasiek 5 lygį",reward:100,test:s=>s.level>=5},
+ {id:"lvl10",em:"🌟",name:"Didysis Bubis",desc:"Pasiek 10 lygį",reward:250,test:s=>s.level>=10},
+ {id:"rich",em:"💰",name:"Turtingas",desc:"Turėk 500 monetų",reward:100,test:s=>s.coins>=500},
+ {id:"clean",em:"✨",name:"Švaruolis",desc:"Nuprausk 10 kartų",reward:50,test:s=>s.counts.wash>=10},
+ {id:"bubble30",em:"🫧",name:"Burbulų meistras",desc:"Viename žaidime pagaudyk 30 burbulų",reward:80,test:s=>s.bestBubbles>=30},
+];
+const STAGES=[[1,"🥚 Kiaušinėlis"],[2,"🐣 Mažylis"],[4,"🫧 Bubis"],[7,"💪 Stipruolis"],[10,"👑 Legendinis"]];
+let S=null, selColor=0, soundOn=true, zzzTimer=null;
+
+/* ---------- pet SVG ---------- */
+let svgSeq=0;
+function petSVG(colorIdx,size,mood,items=[],level=1){ const gid="bg"+(++svgSeq);
+ const [c1,c2]=COLORS[colorIdx%COLORS.length];
+ const mouth = mood==="sleep" ? '<ellipse cx="100" cy="128" rx="7" ry="9" fill="#7c4a5a"/>'
+   : mood==="sick" ? '<path d="M86 134 Q100 124 114 134" stroke="#7c4a5a" stroke-width="5" fill="none" stroke-linecap="round"/>'
+   : mood==="sad" ? '<path d="M88 136 Q100 126 112 136" stroke="#7c4a5a" stroke-width="5" fill="none" stroke-linecap="round"/>'
+   : '<path d="M84 122 Q100 142 116 122 Q100 130 84 122Z" fill="#7c4a5a"/><ellipse cx="100" cy="130" rx="8" ry="5" fill="#ff8fab"/>';
+ const eyes = mood==="sleep"
+   ? '<path d="M52 102 Q66 112 80 102" stroke="#333" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M120 102 Q134 112 148 102" stroke="#333" stroke-width="6" fill="none" stroke-linecap="round"/>'
+   : `<g class="eye"><ellipse cx="66" cy="102" rx="13" ry="17" fill="#2b2440"/><circle cx="71" cy="95" r="5" fill="#fff"/><circle cx="61" cy="108" r="3" fill="#fff"/></g>
+      <g class="eye"><ellipse cx="134" cy="102" rx="13" ry="17" fill="#2b2440"/><circle cx="139" cy="95" r="5" fill="#fff"/><circle cx="129" cy="108" r="3" fill="#fff"/></g>`;
+ let acc="";
+ if(level>=3) acc+='<text x="152" y="52" font-size="34">🎀</text>';
+ if(level>=5) acc+='<text x="18" y="46" font-size="28">⭐</text>';
+ if(items.includes("hat")) acc+='<text x="66" y="34" font-size="52">🎩</text>';
+ if(items.includes("glasses")) acc+='<text x="48" y="112" font-size="46">🕶️</text>';
+ if(items.includes("crown")) acc+='<text x="70" y="30" font-size="50">👑</text>';
+ return `<svg width="${size}" height="${size}" viewBox="0 0 200 200">
+  <defs><radialGradient id="${gid}" cx="38%" cy="30%"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></radialGradient></defs>
+  <path d="M100 34 C100 18 112 8 128 8 C128 24 116 34 100 34Z" fill="#4ade80"/>
+  <path d="M100 34 C100 20 90 12 76 12 C78 26 88 34 100 34Z" fill="#22c55e"/>
+  <ellipse cx="62" cy="182" rx="20" ry="11" fill="${c2}"/><ellipse cx="138" cy="182" rx="20" ry="11" fill="${c2}"/>
+  <path d="M100 30 C152 30 178 78 178 122 C178 164 144 186 100 186 C56 186 22 164 22 122 C22 78 48 30 100 30Z" fill="url(#${gid})"/>
+  <ellipse cx="46" cy="128" rx="13" ry="8" fill="#ffb3c6" opacity=".85"/><ellipse cx="154" cy="128" rx="13" ry="8" fill="#ffb3c6" opacity=".85"/>
+  ${eyes}${mouth}${acc}</svg>`;
+}
+
+/* ---------- state ---------- */
+function newState(player,pet,color){
+ return {player,pet,color,hunger:80,happy:80,energy:90,clean:85,coins:60,level:1,xp:0,
+  sleeping:false,sick:false,items:[],counts:{feed:0,play:0,wash:0,sleep:0,meds:0},
+  ach:[],bestBubbles:0,last:Date.now(),born:Date.now()};
+}
+const key=p=>"bubis:"+p.trim().toLowerCase();
+function save(){ if(S){S.last=Date.now();localStorage.setItem(key(S.player),JSON.stringify(S));} }
+function load(player){ try{return JSON.parse(localStorage.getItem(key(player)));}catch(e){return null;} }
+function players(){ return Object.keys(localStorage).filter(k=>k.startsWith("bubis:")).map(k=>{try{return JSON.parse(localStorage.getItem(k)).player}catch(e){return null}}).filter(Boolean); }
+function applyDecay(){
+ const hrs=(Date.now()-S.last)/3600000; if(hrs<=0)return;
+ if(S.sleeping){ S.energy=clamp(S.energy+hrs*(S.items.includes("bed")?50:25)); S.hunger=clamp(S.hunger-hrs*2); }
+ else{ S.hunger=clamp(S.hunger-hrs*6); S.happy=clamp(S.happy-hrs*5); S.energy=clamp(S.energy-hrs*4); S.clean=clamp(S.clean-hrs*3.5); }
+ checkSick();
+}
+function checkSick(){
+ const avg=(S.hunger+S.happy+S.energy+S.clean)/4;
+ if(!S.sick && (avg<22 || S.hunger<=2 || S.clean<=2)) S.sick=true;
+}
+function mood(){
+ if(S.sleeping)return"sleep"; if(S.sick)return"sick";
+ const avg=(S.hunger+S.happy+S.energy+S.clean)/4;
+ return avg<38?"sad":"happy";
+}
+function say(txt){ $("#speech").textContent=txt; }
+function autoSay(){
+ if(S.sleeping)return say("Zzz… 💤");
+ if(S.sick)return say("Man bloga… reikia vaistų 🤒");
+ if(S.hunger<25)return say("Labai noriu valgyti! 🍲");
+ if(S.energy<25)return say("Noriu miegoti… 🌙");
+ if(S.clean<25)return say("Aš purvinas! Nuprausk mane 🫧");
+ if(S.happy<30)return say("Nuobodu… pažaiskim! 🧶");
+ const phrases=["Labas! Žaisk su manimi! 💖","Man patinka čia! 🫧","Tu geriausias šeimininkas! ⭐","Ar pažaisime burbulus? 🎈","Aš augu! 🌱"];
+ say(phrases[Math.floor(Math.random()*phrases.length)]);
+}
+let toastT;
+function toast(msg){ const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2600); }
+function beep(f=660,d=.12){ if(!soundOn)return; try{const ctx=beep.ctx||(beep.ctx=new(window.AudioContext||window.webkitAudioContext)());const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.type="sine";g.gain.setValueAtTime(.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+d);}catch(e){} }
+function particles(emojis,n=8){
+ const room=$("#room");
+ for(let i=0;i<n;i++){const p=document.createElement("div");p.className="particle";p.textContent=emojis[i%emojis.length];
+  p.style.left=(38+Math.random()*26)+"%";p.style.bottom=(150+Math.random()*60)+"px";p.style.animationDelay=(Math.random()*.4)+"s";
+  room.appendChild(p);setTimeout(()=>p.remove(),2200);}
+}
+function petAnim(cls){ const p=$("#pet");p.classList.remove("jump","shake");void p.offsetWidth;p.classList.add(cls); }
+function gainXP(n){
+ S.xp+=n;
+ while(S.xp>=S.level*100){ S.xp-=S.level*100;S.level++;S.coins+=30;
+   toast("🎉 "+S.pet+" pasiekė "+S.level+" lygį! +30 🪙");beep(880,.25);particles(["⭐","🎉","✨"],12); }
+}
+function checkAch(){
+ ACHS.forEach(a=>{ if(!S.ach.includes(a.id)&&a.test(S)){S.ach.push(a.id);S.coins+=a.reward;
+   setTimeout(()=>toast("🏆 Pasiekimas: "+a.name+" +"+a.reward+" 🪙"),600);} });
+}
+
+/* ---------- render ---------- */
+const STATDEF=[["hunger","🍗 Badas","#fb923c"],["happy","💖 Laimė","#f472b6"],["energy","⚡ Energija","#facc15"],["clean","🫧 Švara","#38bdf8"]];
+function render(){
+ $("#petName").textContent=S.pet;
+ $("#playerName").textContent="👤 "+S.player;
+ const stage=[...STAGES].reverse().find(([l])=>S.level>=l);
+ $("#petStage").textContent=stage[1];
+ $("#lvlText").textContent="⭐ "+S.level+" lygis · XP "+Math.floor(S.xp)+"/"+(S.level*100);
+ $("#xpFill").style.width=(S.xp/(S.level*100)*100)+"%";
+ $("#coinCount").textContent=S.coins;
+ $("#stats").innerHTML=STATDEF.map(([k,label,col])=>{
+   const v=Math.round(S[k]);
+   return `<div class="stat"><div class="row"><span>${label}</span><span>${v}%</span></div>
+   <div class="bar"><i style="width:${v}%;background:${v<25?"#ef4444":col}"></i></div></div>`;}).join("");
+ const size=Math.min(215,150+S.level*7);
+ $("#pet").innerHTML=petSVG(S.color,size,mood(),S.items,S.level);
+ $("#sickBadge").style.display=S.sick?"block":"none";
+ $("#room").classList.toggle("night",S.sleeping);
+ $("#sleepLbl").textContent=S.sleeping?"Pabusti":"Miegoti";
+ $$(".act").forEach(b=>{ if(b.dataset.act!=="sleep") b.disabled=S.sleeping; });
+ save();
+}
+
+/* ---------- actions ---------- */
+function needAwake(){ if(S.sleeping){toast("💤 "+S.pet+" miega. Pirma pažadink!");return true;} return false; }
+function doFeed(food){
+ if(S.coins<food.price){toast("🪙 Neu​žtenka monetų! Pažaisk burbulus.");return;}
+ S.coins-=food.price;S.hunger=clamp(S.hunger+food.hunger);S.happy=clamp(S.happy+food.happy);
+ S.counts.feed++;gainXP(8);petAnim("jump");particles([food.em,"💖","😋"]);beep(520);
+ say("Mmm, skanu! "+food.em);closeOverlays();checkSick();checkAch();render();
+}
+function doWash(){
+ if(needAwake())return;
+ S.clean=100;S.happy=clamp(S.happy+(S.items.includes("soap")?16:6));S.counts.wash++;
+ gainXP(8);petAnim("shake");particles(["🫧","🫧","✨","💦"],14);beep(740);
+ say("Švaru ir gaivu! 🫧");checkAch();render();
+}
+function doSleep(){
+ S.sleeping=!S.sleeping;
+ if(S.sleeping){S.counts.sleep++;say("Labanakt… 🌙");beep(330,.3);
+   zzzTimer=setInterval(()=>{if(!S.sleeping)return;const z=document.createElement("div");z.className="zzz";z.textContent="Z";
+     z.style.left=(52+Math.random()*10)+"%";z.style.bottom="300px";z.style.fontSize=(20+Math.random()*22)+"px";
+     $("#room").appendChild(z);setTimeout(()=>z.remove(),2400);},900);
+ }else{clearInterval(zzzTimer);gainXP(5);petAnim("jump");say("Labas rytas! ☀️");beep(660);}
+ render();
+}
+function doMeds(){
+ if(needAwake())return;
+ if(!S.sick){say("Aš sveikas! 💪");toast("💊 "+S.pet+" neserga");return;}
+ const cost=S.coins>=30?30:0;S.coins-=cost;S.sick=false;
+ S.happy=clamp(S.happy+10);S.energy=clamp(S.energy+10);S.counts.meds++;
+ gainXP(10);petAnim("jump");particles(["💊","💖","✨"]);beep(880);
+ say("Jau geriau, ačiū! 💖");render();
+}
+/* mini game */
+let mini={score:0,time:0,timer:null,spawn:null};
+function startMini(){
+ if(needAwake())return;
+ if(S.energy<12){say("Per daug pavargęs žaisti… 🌙");toast("⚡ Mažai energijos — pamiegok");return;}
+ mini.score=0;mini.time=20;
+ $("#mini").classList.add("open");$("#miniScore").textContent="0";$("#miniTime").textContent="20";
+ const spawn=()=>{
+   const b=document.createElement("div");b.className="bubble";
+   const sz=44+Math.random()*54;b.style.width=b.style.height=sz+"px";
+   b.style.left=(Math.random()*86)+"%";b.style.bottom="-90px";
+   b.style.animationDuration=(2.6+Math.random()*2.2)+"s";
+   b.onpointerdown=e=>{e.preventDefault();mini.score++;$("#miniScore").textContent=mini.score;beep(500+mini.score*18,.07);b.remove();};
+   b.onanimationend=()=>b.remove();
+   $("#mini").appendChild(b);
+ };
+ spawn();mini.spawn=setInterval(spawn,420);
+ mini.timer=setInterval(()=>{mini.time--;$("#miniTime").textContent=mini.time;if(mini.time<=0)endMini();},1000);
+}
+function endMini(){
+ clearInterval(mini.timer);clearInterval(mini.spawn);
+ $$("#mini .bubble").forEach(b=>b.remove());$("#mini").classList.remove("open");
+ const coins=mini.score*2+(S.items.includes("ball")?15:0);
+ S.coins+=coins;S.happy=clamp(S.happy+18+(S.items.includes("ball")?15:0));
+ S.energy=clamp(S.energy-12);S.hunger=clamp(S.hunger-6);S.counts.play++;
+ S.bestBubbles=Math.max(S.bestBubbles,mini.score);
+ gainXP(10+mini.score);petAnim("jump");particles(["🫧","🎉","🪙"],12);beep(990,.25);
+ say("Pagavai "+mini.score+" burbulų! 🫧");
+ toast("🫧 "+mini.score+" burbulų → +"+coins+" 🪙");
+ checkSick();checkAch();render();
+}
+
+/* ---------- sheets ---------- */
+function closeOverlays(){$$(".overlay").forEach(o=>o.classList.remove("open"));}
+function openFood(){
+ $("#foodItems").innerHTML=FOODS.map((f,i)=>`<div class="shopitem"><div class="em">${f.em}</div>
+  <div class="info"><b>${f.name}</b><small>${f.desc} · +${f.hunger} bado</small></div>
+  <button class="buy" data-food="${i}" ${S.coins<f.price?"disabled":""}>${f.price===0?"Nemokamai":"🪙 "+f.price}</button></div>`).join("");
+ $$("[data-food]").forEach(b=>b.onclick=()=>doFeed(FOODS[+b.dataset.food]));
+ $("#foodOverlay").classList.add("open");
+}
+function openShop(){
+ $("#shopCoins").textContent=S.coins;
+ $("#shopItems").innerHTML=SHOP.map(it=>{const owned=S.items.includes(it.id);
+  return `<div class="shopitem"><div class="em">${it.em}</div>
+  <div class="info"><b>${it.name}</b><small>${it.desc}</small></div>
+  <button class="buy" data-buy="${it.id}" ${owned||S.coins<it.price?"disabled":""}>${owned?"✅ Turi":"🪙 "+it.price}</button></div>`;}).join("");
+ $$("[data-buy]").forEach(b=>b.onclick=()=>{
+   const it=SHOP.find(x=>x.id===b.dataset.buy);
+   if(S.coins<it.price||S.items.includes(it.id))return;
+   S.coins-=it.price;S.items.push(it.id);beep(880);toast(it.em+" Nupirkta: "+it.name);
+   particles([it.em,"✨"]);checkAch();render();openShop();
+ });
+ $("#shopOverlay").classList.add("open");
+}
+function openAch(){
+ $("#achItems").innerHTML=ACHS.map(a=>{const got=S.ach.includes(a.id);
+  return `<div class="ach ${got?"":"locked"}"><div style="font-size:34px">${a.em}</div>
+  <div style="flex:1"><b>${a.name}</b><br><small>${a.desc}</small></div>
+  <b>${got?"✅":"🪙 "+a.reward}</b></div>`;}).join("");
+ $("#achOverlay").classList.add("open");
+}
+
+/* ---------- start / switch ---------- */
+function showStart(){
+ $("#game").style.display="none";$("#start").style.display="flex";
+ $("#startPet").innerHTML=petSVG(selColor,150,"happy",[],4);
+ const ps=players();
+ $("#playerList").innerHTML=ps.length?'<div style="width:100%;font-weight:700;opacity:.7">Tęsti žaidimą:</div>'+ps.map(p=>`<button data-player="${p.replace(/"/g,"&quot;")}">👤 ${p}</button>`).join(""):"";
+ $$("[data-player]").forEach(b=>b.onclick=()=>startGame(load(b.dataset.player)));
+}
+function startGame(state){
+ S=state;applyDecay();
+ $("#start").style.display="none";$("#game").style.display="flex";
+ checkAch();render();autoSay();
+ const hrs=(Date.now()-S.born)/3600000;
+ if(S.sick)toast("🤒 "+S.pet+" serga — duok vaistų!");
+}
+$("#swatches").innerHTML=COLORS.map((c,i)=>`<button class="swatch ${i===0?"sel":""}" data-c="${i}" style="background:radial-gradient(circle at 35% 30%,${c[0]},${c[1]})" aria-label="spalva ${i+1}"></button>`).join("");
+$$(".swatch").forEach(b=>b.onclick=()=>{selColor=+b.dataset.c;$$(".swatch").forEach(x=>x.classList.toggle("sel",x===b));$("#startPet").innerHTML=petSVG(selColor,150,"happy",[],4);beep(600,.06);});
+$("#btnStart").onclick=()=>{
+ const player=$("#inPlayer").value.trim(), pet=$("#inPet").value.trim()||"Bubis";
+ if(!player){toast("✏️ Įvesk savo vardą");$("#inPlayer").focus();return;}
+ const existing=load(player);
+ if(existing){toast("👋 Sveikas sugrįžęs, "+player+"!");startGame(existing);return;}
+ startGame(newState(player,pet,selColor));
+ toast("🎉 "+pet+" laukia tavęs, "+player+"!");
+};
+$("#inPlayer").addEventListener("keydown",e=>{if(e.key==="Enter")$("#btnStart").click();});
+$$(".act").forEach(b=>b.onclick=()=>{
+ const a=b.dataset.act;
+ if(a==="feed"){if(!needAwake())openFood();}
+ else if(a==="play")startMini();
+ else if(a==="wash")doWash();
+ else if(a==="sleep")doSleep();
+ else if(a==="meds")doMeds();
+});
+$("#petWrap").onclick=()=>{ if(S.sleeping)return; petAnim("jump");particles(["💖","💗"],5);S.happy=clamp(S.happy+1);beep(700,.08);render(); };
+$("#btnShop").onclick=openShop;
+$("#btnAch").onclick=openAch;
+$("#btnSwitch").onclick=()=>{save();showStart();};
+$("#btnSound").onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?"🔊":"🔇";};
+$$("[data-close]").forEach(b=>b.onclick=closeOverlays);
+$$(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)closeOverlays();}));
+
+/* tick: decay while open */
+setInterval(()=>{ if(!S||$("#game").style.display==="none")return;
+ const before=S.last;applyDecay();S.last=Date.now();render();
+},30000);
+setInterval(()=>{ if(S&&$("#game").style.display!=="none"&&Math.random()<.5)autoSay(); },25000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
+window.addEventListener("beforeunload",save);
+showStart();
+</script>
+</body>
+</html>
